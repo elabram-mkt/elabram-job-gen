@@ -4,14 +4,12 @@
  */
 
 import React, { useState, useRef, useEffect } from 'react';
-import html2canvas from 'html2canvas';
-import { Download, Upload, Image as ImageIcon } from 'lucide-react';
+import domtoimage from 'dom-to-image-more';
+import { Download, Upload, Image as ImageIcon, AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
 
 const DEFAULT_IMAGE = "https://images.unsplash.com/photo-1600880292203-757bb62b4baf?q=80&w=1470&auto=format&fit=crop";
 
 interface FlyerSettings {
-  companyName: string;
-  companySubtext: string;
   jobTitle: string;
   location: string;
   descriptions: string;
@@ -19,12 +17,14 @@ interface FlyerSettings {
   footerPrefix: string;
   footerUrl: string;
   imageUrl: string;
+  fontFamily: string;
+  headerAlignment: 'left' | 'center' | 'right';
+  headerFontSize: 'small' | 'medium' | 'large';
+  logoUrl: string;
 }
 
 export default function App() {
   const [settings, setSettings] = useState<FlyerSettings>({
-    companyName: 'Elabram',
-    companySubtext: 'JOB OPPORTUNITY',
     jobTitle: 'BUSINESS\nTRANSLATOR\n/INTERPRETER\n(MANDARIN)',
     location: 'ALL, THAILAND',
     descriptions: `Interpret during meetings, conference calls, negotiations, and daily business interactions\nWork closely with internal teams to understand context and apply appropriate business terminology\nProofread and edit translated materials to ensure clarity, accuracy, and consistency\nSupport cross-functional communication between Thai, Mandarin, and English-speaking teams\nAssist with administrative and coordination tasks as assigned`,
@@ -32,6 +32,10 @@ export default function App() {
     footerPrefix: 'Submit your CV to',
     footerUrl: 'job.elabram.com',
     imageUrl: DEFAULT_IMAGE,
+    fontFamily: "'Inter', sans-serif",
+    headerAlignment: 'right',
+    headerFontSize: 'medium',
+    logoUrl: '',
   });
 
   const [scale, setScale] = useState(1);
@@ -55,7 +59,7 @@ export default function App() {
     return () => window.removeEventListener('resize', updateScale);
   }, []);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setSettings(prev => ({ ...prev, [name]: value }));
   };
@@ -77,14 +81,13 @@ export default function App() {
     if (!flyerRef.current) return;
     try {
       setIsExporting(true);
-      const canvas = await html2canvas(flyerRef.current, {
-        scale: 2, // 2x resolution for better quality
-        useCORS: true,
-        backgroundColor: '#1c1946',
+      const dataUrl = await domtoimage.toPng(flyerRef.current, {
+        bgcolor: '#1c1946',
+        scale: 2, // 2x resolution
       });
       const link = document.createElement('a');
       link.download = `${settings.jobTitle.replace(/\\n/g, ' ').replace(/\\//g, '')}-Flyer.png`;
-      link.href = canvas.toDataURL('image/png');
+      link.href = dataUrl;
       link.click();
     } catch (err) {
       console.error('Failed to export image', err);
@@ -109,12 +112,64 @@ export default function App() {
           <div className="space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Header Information</h3>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Company Name</label>
-              <input type="text" name="companyName" value={settings.companyName} onChange={handleInputChange} className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Typography (Font)</label>
+              <select name="fontFamily" value={settings.fontFamily} onChange={handleInputChange} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                <option value="'Inter', sans-serif">Inter</option>
+                <option value="'Roboto', sans-serif">Roboto</option>
+                <option value="'Montserrat', sans-serif">Montserrat</option>
+              </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Company Subtext</label>
-              <input type="text" name="companySubtext" value={settings.companySubtext} onChange={handleInputChange} className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Header Alignment</label>
+              <div className="flex bg-gray-100 rounded-md p-1 border border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => setSettings(prev => ({ ...prev, headerAlignment: 'left' }))}
+                  className={`flex-1 flex justify-center items-center py-1.5 rounded text-sm font-medium transition-colors ${settings.headerAlignment === 'left' ? 'bg-white shadow-sm text-indigo-600' : 'text-gray-500 hover:text-gray-900'}`}
+                >
+                  <AlignLeft className="w-4 h-4 mr-1.5" /> Left
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettings(prev => ({ ...prev, headerAlignment: 'center' }))}
+                  className={`flex-1 flex justify-center items-center py-1.5 rounded text-sm font-medium transition-colors ${settings.headerAlignment === 'center' ? 'bg-white shadow-sm text-indigo-600' : 'text-gray-500 hover:text-gray-900'}`}
+                >
+                  <AlignCenter className="w-4 h-4 mr-1.5" /> Center
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettings(prev => ({ ...prev, headerAlignment: 'right' }))}
+                  className={`flex-1 flex justify-center items-center py-1.5 rounded text-sm font-medium transition-colors ${settings.headerAlignment === 'right' ? 'bg-white shadow-sm text-indigo-600' : 'text-gray-500 hover:text-gray-900'}`}
+                >
+                  <AlignRight className="w-4 h-4 mr-1.5" /> Right
+                </button>
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Header Size</label>
+              <div className="flex bg-gray-100 rounded-md p-1 border border-gray-200">
+                <button
+                  type="button"
+                  onClick={() => setSettings(prev => ({ ...prev, headerFontSize: 'small' }))}
+                  className={`flex-1 flex justify-center items-center py-1.5 rounded text-sm font-medium transition-colors ${settings.headerFontSize === 'small' ? 'bg-white shadow-sm text-indigo-600' : 'text-gray-500 hover:text-gray-900'}`}
+                >
+                  Small
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettings(prev => ({ ...prev, headerFontSize: 'medium' }))}
+                  className={`flex-1 flex justify-center items-center py-1.5 rounded text-sm font-medium transition-colors ${settings.headerFontSize === 'medium' ? 'bg-white shadow-sm text-indigo-600' : 'text-gray-500 hover:text-gray-900'}`}
+                >
+                  Medium
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSettings(prev => ({ ...prev, headerFontSize: 'large' }))}
+                  className={`flex-1 flex justify-center items-center py-1.5 rounded text-sm font-medium transition-colors ${settings.headerFontSize === 'large' ? 'bg-white shadow-sm text-indigo-600' : 'text-gray-500 hover:text-gray-900'}`}
+                >
+                  Large
+                </button>
+              </div>
             </div>
           </div>
 
@@ -123,6 +178,27 @@ export default function App() {
           {/* Job Info */}
           <div className="space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-gray-500">Job Details</h3>
+            <div>
+               <label className="block text-sm font-medium text-gray-700 mb-2">Company Logo (Optional)</label>
+               <label className="flex items-center justify-center w-full px-4 py-2 bg-gray-50 border border-dashed border-gray-300 rounded-md cursor-pointer hover:bg-gray-100 transition-colors">
+                  <div className="flex items-center gap-2">
+                     <Upload className="w-4 h-4 text-gray-400" />
+                     <span className="text-sm text-gray-500 font-medium">Upload Logo</span>
+                  </div>
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => {
+                     const file = e.target.files?.[0];
+                     if (file) {
+                       const reader = new FileReader();
+                       reader.onload = (event) => {
+                         if (event.target?.result) {
+                           setSettings(prev => ({ ...prev, logoUrl: event.target!.result as string }));
+                         }
+                       };
+                       reader.readAsDataURL(file);
+                     }
+                  }} />
+               </label>
+            </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Job Title (Use Enters for Layout)</label>
               <textarea name="jobTitle" rows={4} value={settings.jobTitle} onChange={handleInputChange} className="w-full rounded-md border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500 font-mono text-sm leading-tight" />
@@ -217,20 +293,20 @@ export default function App() {
             id="flyer-node" 
             ref={flyerRef}
             className="w-full h-full relative overflow-hidden font-sans select-none"
-            style={{ backgroundColor: '#1c1946' }}
+            style={{ backgroundColor: '#1c1946', fontFamily: settings.fontFamily }}
           >
             {/* 1. Curved Accents & Image Layout */}
             <div 
               className="absolute top-0 left-0" 
-              style={{ width: '64%', height: '45.5%', backgroundColor: '#eb5324', borderBottomRightRadius: '100% 100%' }}
+              style={{ width: '54%', height: '39%', backgroundColor: '#eb5324', borderBottomRightRadius: '100% 100%' }}
             ></div>
             <div 
               className="absolute top-0 left-0" 
-              style={{ width: '62%', height: '43.5%', backgroundColor: '#fcd400', borderBottomRightRadius: '100% 100%' }}
+              style={{ width: '52%', height: '37%', backgroundColor: '#fcd400', borderBottomRightRadius: '100% 100%' }}
             ></div>
             <div 
               className="absolute top-0 left-0 overflow-hidden" 
-              style={{ width: '60%', height: '41.5%', borderBottomRightRadius: '100% 100%' }}
+              style={{ width: '50%', height: '35%', borderBottomRightRadius: '100% 100%' }}
             >
               <img 
                 src={settings.imageUrl} 
@@ -241,26 +317,42 @@ export default function App() {
             </div>
 
             {/* 2. Top Right Header Area */}
-            <div className="absolute top-[50px] right-[50px] w-[350px] flex flex-col items-end text-right">
+            <div className={`absolute top-[50px] right-[50px] w-[350px] flex flex-col ${
+              settings.headerAlignment === 'left' ? 'items-start text-left' : 
+              settings.headerAlignment === 'center' ? 'items-center text-center' : 
+              'items-end text-right'
+            }`}>
               
-              {/* Company Logo/Name mock */}
-              <div className="flex items-center">
-                 <span className="text-white text-[38px] font-bold tracking-tight">{settings.companyName}</span>
-              </div>
-              
-              <div className="text-white tracking-[0.1em] text-[18px] font-semibold mt-1">
-                {settings.companySubtext}
-              </div>
+              {settings.logoUrl && (
+                 <img 
+                   src={settings.logoUrl} 
+                   alt="Company Logo" 
+                   className={`object-contain mb-2 ${
+                     settings.headerFontSize === 'small' ? 'h-[32px]' : 
+                     settings.headerFontSize === 'large' ? 'h-[48px]' : 
+                     'h-[40px]'
+                   }`}
+                   crossOrigin="anonymous"
+                 />
+              )}
 
               {/* Job Title Block */}
-              <div className="mt-8 text-[#fcd400] text-[52px] font-bold leading-[1.05] uppercase tracking-wide">
+              <div className={`mt-8 text-[#fcd400] font-bold leading-[1.05] uppercase tracking-wide ${
+                settings.headerFontSize === 'small' ? 'text-[32px]' : 
+                settings.headerFontSize === 'large' ? 'text-[48px]' : 
+                'text-[40px]'
+              }`}>
                 {settings.jobTitle.split('\n').map((line, i) => (
                   <div key={i}>{line}</div>
                 ))}
               </div>
 
               {/* Location */}
-              <div className="text-white text-[24px] font-bold mt-3 uppercase tracking-wide">
+              <div className={`text-white font-bold mt-3 uppercase tracking-wide ${
+                settings.headerFontSize === 'small' ? 'text-[16px]' : 
+                settings.headerFontSize === 'large' ? 'text-[24px]' : 
+                'text-[20px]'
+              }`}>
                 {settings.location}
               </div>
             </div>
@@ -268,19 +360,19 @@ export default function App() {
             {/* 3. Main Content Sections */}
             {/* 
                 Content must start below the image curve.
-                The image curve is 41.5% of 1131 ≈ 469px.
-                We position the content container at top: 510px to leave breathing room.
+                The image curve is 35% of 1131 ≈ 395px.
+                We position the content container at top: 440px to leave breathing room.
             */}
-            <div className="absolute top-[530px] left-[50px] right-[50px]">
+            <div className="absolute top-[440px] left-[50px] right-[50px]">
               
               <div className="mb-10">
-                <h2 className="text-[#fcd400] text-[24px] font-bold mb-4 uppercase tracking-wide">
+                <h2 className="text-[#fcd400] text-[20px] font-bold mb-4 uppercase tracking-wide">
                   JOB DESCRIPTIONS
                 </h2>
                 <ul className="text-white space-y-2">
                   {settings.descriptions.split('\n').filter(Boolean).map((desc, i) => (
-                    <li key={i} className="flex items-start text-[20px] leading-snug">
-                      <span className="mr-3 text-white text-[28px] leading-[0.6]">•</span>
+                    <li key={i} className="flex items-start text-[16px] leading-snug">
+                      <span className="mr-3 text-white text-[20px] leading-[0.6]">•</span>
                       <span>{desc}</span>
                     </li>
                   ))}
@@ -288,13 +380,13 @@ export default function App() {
               </div>
 
               <div>
-                <h2 className="text-[#fcd400] text-[24px] font-bold mb-4 uppercase tracking-wide">
+                <h2 className="text-[#fcd400] text-[20px] font-bold mb-4 uppercase tracking-wide">
                   REQUIREMENTS
                 </h2>
                 <ul className="text-white space-y-2 pb-10">
                   {settings.requirements.split('\n').filter(Boolean).map((req, i) => (
-                    <li key={i} className="flex items-start text-[20px] leading-snug">
-                      <span className="mr-3 text-white text-[28px] leading-[0.6]">•</span>
+                    <li key={i} className="flex items-start text-[16px] leading-snug">
+                      <span className="mr-3 text-white text-[20px] leading-[0.6]">•</span>
                       <span>{req}</span>
                     </li>
                   ))}
@@ -305,10 +397,10 @@ export default function App() {
 
             {/* 4. Footer */}
             <div className="absolute bottom-[40px] right-[50px] text-right flex items-center justify-end">
-              <span className="text-[22px] font-bold text-white mr-3">
+              <span className="text-[18px] font-bold text-white mr-3">
                 {settings.footerPrefix}
               </span>
-              <span className="text-[#fcd400] text-[24px] font-bold">
+              <span className="text-[#fcd400] text-[20px] font-bold">
                 {settings.footerUrl}
               </span>
             </div>
